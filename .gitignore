@@ -11,8 +11,10 @@ dist/
 
 # Data and model artefacts are reproducible from the iNaturalist API.
 # Photos are mostly CC-BY-NC and are deliberately not redistributed here.
-data/
-artifacts/
+# Anchored with a leading slash so these match only the top-level
+# directories, not the src/nudibranch/data package.
+/data/
+/artifacts/
 *.pt
 *.pth
 
