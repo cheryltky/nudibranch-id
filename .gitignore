@@ -1,0 +1,26 @@
+# Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Build metadata
+*.egg-info/
+build/
+dist/
+
+# Data and model artefacts are reproducible from the iNaturalist API.
+# Photos are mostly CC-BY-NC and are deliberately not redistributed here.
+data/
+artifacts/
+*.pt
+*.pth
+
+# Notebook noise
+.ipynb_checkpoints/
+
+# Tooling
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store

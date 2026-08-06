@@ -1,0 +1,53 @@
+# A deliberately small run for verifying the pipeline end to end.
+# Five species, few photos, three epochs. Not a serious model.
+
+ingest:
+  taxon_id: 47113
+  place_id: 6744
+  quality_grade: research
+  min_observations_per_species: 400
+  max_species: 5
+  max_photos_per_species: 60
+  allowed_licences:
+    - cc0
+    - cc-by
+    - cc-by-nc
+    - cc-by-sa
+    - cc-by-nc-sa
+  requests_per_second: 1.0
+  max_retries: 3
+  timeout_seconds: 30
+  photo_size: small
+
+split:
+  train_fraction: 0.70
+  val_fraction: 0.15
+  test_fraction: 0.15
+  random_seed: 42
+
+model:
+  backbone: resnet18
+  pretrained: true
+  image_size: 160
+  dropout: 0.1
+
+training:
+  epochs: 3
+  batch_size: 16
+  learning_rate: 0.0005
+  weight_decay: 0.01
+  warmup_frozen_epochs: 1
+  label_smoothing: 0.1
+  num_workers: 0
+  early_stopping_patience: 3
+
+evaluation:
+  top_k: 3
+  calibration_bins: 10
+  abstain_threshold: 0.45
+
+paths:
+  data_dir: data/smoke
+  raw_dir: data/smoke/raw
+  images_dir: data/smoke/images
+  artifacts_dir: artifacts/smoke

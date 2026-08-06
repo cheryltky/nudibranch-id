@@ -1,0 +1,69 @@
+# Configuration for the nudibranch identification pipeline.
+# Every value the pipeline depends on lives here rather than in code.
+
+ingest:
+  # Order Nudibranchia on iNaturalist.
+  taxon_id: 47113
+  # Place 6744 is Australia.
+  place_id: 6744
+  quality_grade: research
+  # Only species with at least this many research-grade photo observations
+  # are considered as candidate classes.
+  min_observations_per_species: 150
+  # Cap on the number of classes. Species are taken in descending
+  # observation count.
+  max_species: 40
+  # Cap on photos kept per species, to limit the head of the distribution
+  # dominating training.
+  max_photos_per_species: 400
+  # Only licences that permit reuse. Photos without one of these are skipped.
+  allowed_licences:
+    - cc0
+    - cc-by
+    - cc-by-nc
+    - cc-by-sa
+    - cc-by-nc-sa
+  # iNaturalist asks for no more than one request per second sustained.
+  requests_per_second: 1.0
+  max_retries: 4
+  timeout_seconds: 30
+  photo_size: medium
+
+split:
+  train_fraction: 0.70
+  val_fraction: 0.15
+  test_fraction: 0.15
+  random_seed: 42
+
+model:
+  # Any timm backbone. convnext_tiny balances accuracy against training
+  # time on Apple Silicon.
+  backbone: convnext_tiny
+  pretrained: true
+  image_size: 224
+  dropout: 0.2
+
+training:
+  epochs: 12
+  batch_size: 32
+  learning_rate: 0.0003
+  weight_decay: 0.01
+  # Freeze the backbone for this many epochs so the fresh head can settle
+  # before the pretrained weights start moving.
+  warmup_frozen_epochs: 2
+  label_smoothing: 0.1
+  num_workers: 4
+  early_stopping_patience: 4
+
+evaluation:
+  top_k: 3
+  calibration_bins: 15
+  # Predictions below this calibrated confidence are reported as uncertain
+  # rather than presented as an identification.
+  abstain_threshold: 0.45
+
+paths:
+  data_dir: data
+  raw_dir: data/raw
+  images_dir: data/images
+  artifacts_dir: artifacts
