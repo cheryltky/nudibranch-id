@@ -14,9 +14,14 @@ dist/
 # Anchored with a leading slash so these match only the top-level
 # directories, not the src/nudibranch/data package.
 /data/
-/artifacts/
+/artifacts/*
 *.pt
 *.pth
+
+# Exception: the checkpoint the Streamlit Cloud deployment loads.
+# Small (~45MB) smoke-trained model, committed so the live demo works
+# without a training run on the server.
+!/artifacts/model.pt
 
 # Notebook noise
 .ipynb_checkpoints/
