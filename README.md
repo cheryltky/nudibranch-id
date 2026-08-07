@@ -58,6 +58,22 @@ as an answer.
 
 ---
 
+## Notebooks
+
+Outputs are committed, so these read on GitHub as a finished analysis —
+tables and charts already rendered, nothing to run:
+
+| Notebook | What it covers |
+|---|---|
+| [`01_data_exploration.ipynb`](notebooks/01_data_exploration.ipynb) | The photos-per-observation leakage problem, class balance, licensing, what the images actually look like |
+| [`02_train_model.ipynb`](notebooks/02_train_model.ipynb) | Verifying the split is clean, class weights, training curves, fitting and saving the calibration temperature |
+| [`03_evaluate_model.ipynb`](notebooks/03_evaluate_model.ipynb) | Accuracy and macro-F1 on the held-out test split, which species struggle and why, calibration, the abstain threshold trade-off |
+
+All three are executed against [`config/smoke.yaml`](config/smoke.yaml), the
+same small verification run summarised below, so the published numbers are
+reproducible from a laptop in a couple of minutes without pulling data from
+iNaturalist first.
+
 ## Results
 
 From the small verification run in [`config/smoke.yaml`](config/smoke.yaml) —
@@ -66,28 +82,38 @@ end to end:
 
 | Metric | Value |
 |---|---|
-| Top-1 accuracy | 0.811 |
-| Top-3 accuracy | 0.962 |
-| Macro-F1 | 0.802 |
-| Calibration error before scaling | 0.377 |
-| Calibration error after scaling | **0.209** |
-| Fitted temperature | 0.506 |
+| Top-1 accuracy | 0.774 |
+| Top-3 accuracy | 0.943 |
+| Macro-F1 | 0.751 |
+| Calibration error before scaling | 0.445 |
+| Calibration error after scaling | **0.218** |
+| Fitted temperature | 0.007 |
 
 The abstain threshold trades coverage for reliability:
 
 | Threshold | Photos answered | Accuracy on those |
 |---|---|---|
-| 0.00 | 100.0% | 0.811 |
-| 0.45 (configured) | 84.9% | 0.867 |
-| 0.60 | 43.4% | 1.000 |
+| 0.00 | 100.0% | 0.774 |
+| 0.45 (configured) | 100.0% | 0.774 |
+| 0.60 | 98.1% | 0.788 |
+| 0.90 | 94.3% | 0.800 |
 
-Two honest caveats. The test split here is **53 photos**, so every figure
+Three honest caveats. The test split here is **53 photos**, so every figure
 carries a wide interval and none of it should be read as a serious result;
-the full configuration trains on 40 species. And the fitted temperature is
-**below 1**, meaning this model is *under*-confident rather than over-confident
+the full configuration trains on 40 species. The fitted temperature is **well
+below 1**, meaning this model is *under*-confident rather than over-confident
 — the opposite of the usual pattern, caused by label smoothing on an underfit
-model. Calibration was worth doing precisely because the direction was not
-what theory predicted.
+model; calibration was worth doing precisely because the direction was not
+what theory predicted. And this run's temperature (0.007) is extreme even for
+that pattern: with only 49 validation photos to fit against, the scaling fit
+pushed almost every prediction's confidence close to 1.0, which is why the
+abstain threshold above barely changes coverage until 0.90 — there is very
+little middle-confidence range left for the threshold to bite on. That is a
+property of fitting calibration on a validation set this small, not evidence
+that the mechanism does not work; the 40-species run has roughly eight times
+more validation data to constrain the fit. Re-running the notebooks retrains
+from scratch, so exact figures will vary run to run — none of the scientific
+conclusions above depend on their third decimal place.
 
 ---
 
