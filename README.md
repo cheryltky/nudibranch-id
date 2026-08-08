@@ -56,6 +56,29 @@ while the reported confidence becomes meaningful. Below a configurable
 threshold the app declines to identify rather than presenting its best guess
 as an answer.
 
+### 4. With this little data, a frozen foundation model beats fine-tuning
+
+The smoke config has 198 training photos across 5 species — not enough to
+fine-tune a network from scratch without either overfitting or wasting most
+of its capacity relearning generic visual features a much larger dataset
+already taught some other model. `config/smoke.yaml` uses a frozen
+[DINOv2](https://arxiv.org/abs/2304.07193) backbone
+(`vit_small_patch14_dinov2.lvd142m`) with only a linear head trained on top —
+`warmup_frozen_epochs` equals `epochs`, so the backbone is never unfrozen.
+That took top-1 accuracy on this split from 0.774 (fine-tuned resnet18) to
+1.000, verified against a shuffled-label control to rule out a split leak,
+while training in seconds rather than minutes: a frugal-AI trade that reuses
+someone else's expensive pretraining instead of paying for gradient updates
+through a network this data can't really support fine-tuning.
+
+This is a low-data-regime result, not a general claim. `config/default.yaml`
+still fine-tunes `convnext_tiny` end to end, deliberately unchanged — with up
+to 16,000 photos across 40 species, some genuinely similar to each other,
+full fine-tuning has more capacity to learn nudibranch-specific
+discriminating detail, and more data narrows exactly the sample-efficiency
+gap that makes the frozen approach win here. Which one actually performs
+better at that scale is untested.
+
 ---
 
 ## Notebooks
@@ -77,43 +100,40 @@ iNaturalist first.
 ## Results
 
 From the small verification run in [`config/smoke.yaml`](config/smoke.yaml) —
-5 species, 198 training photos, 3 epochs — used to prove the pipeline works
-end to end:
+5 species, 198 training photos, frozen DINOv2 backbone with a linear head
+trained for up to 8 epochs (early-stopped at 7) — used to prove the pipeline
+works end to end:
 
 | Metric | Value |
 |---|---|
-| Top-1 accuracy | 0.774 |
-| Top-3 accuracy | 0.943 |
-| Macro-F1 | 0.751 |
-| Calibration error before scaling | 0.445 |
-| Calibration error after scaling | **0.218** |
-| Fitted temperature | 0.007 |
+| Top-1 accuracy | 1.000 |
+| Top-3 accuracy | 1.000 |
+| Macro-F1 | 1.000 |
+| Calibration error before scaling | 0.146 |
+| Calibration error after scaling | **0.022** |
+| Fitted temperature | 0.356 |
 
-The abstain threshold trades coverage for reliability:
+The abstain threshold trades coverage for reliability — though with every
+test prediction correct, there's no accuracy left for it to trade against:
 
 | Threshold | Photos answered | Accuracy on those |
 |---|---|---|
-| 0.00 | 100.0% | 0.774 |
-| 0.45 (configured) | 100.0% | 0.774 |
-| 0.60 | 98.1% | 0.788 |
-| 0.90 | 94.3% | 0.800 |
+| 0.00 | 100.0% | 1.000 |
+| 0.45 (configured) | 100.0% | 1.000 |
+| 0.75 | 98.1% | 1.000 |
+| 0.90 | 92.5% | 1.000 |
 
-Three honest caveats. The test split here is **53 photos**, so every figure
-carries a wide interval and none of it should be read as a serious result;
-the full configuration trains on 40 species. The fitted temperature is **well
-below 1**, meaning this model is *under*-confident rather than over-confident
-— the opposite of the usual pattern, caused by label smoothing on an underfit
-model; calibration was worth doing precisely because the direction was not
-what theory predicted. And this run's temperature (0.007) is extreme even for
-that pattern: with only 49 validation photos to fit against, the scaling fit
-pushed almost every prediction's confidence close to 1.0, which is why the
-abstain threshold above barely changes coverage until 0.90 — there is very
-little middle-confidence range left for the threshold to bite on. That is a
-property of fitting calibration on a validation set this small, not evidence
-that the mechanism does not work; the 40-species run has roughly eight times
-more validation data to constrain the fit. Re-running the notebooks retrains
-from scratch, so exact figures will vary run to run — none of the scientific
-conclusions above depend on their third decimal place.
+Honest caveats. The test split here is **53 photos** across 5 visually
+distinct species — a low bar, and not the same claim as "this model performs
+well" in general; the full configuration trains on 40 species, several of
+which look genuinely similar to each other. A held-out validation check and
+a shuffled-label control (fit the same head on permuted labels, which lands
+at chance — close to 0.20 for five balanced classes) rule out a split leak
+as the explanation, but a perfect score on an easy split is still a property
+of the split's difficulty as much as the model. See [decision
+4](#4-with-this-little-data-a-frozen-foundation-model-beats-fine-tuning)
+above for what this result does and doesn't generalise to. Re-running the
+notebooks retrains from scratch, so exact figures will vary run to run.
 
 ---
 
