@@ -49,13 +49,28 @@ def select_device(preferred: str | None = None) -> torch.device:
     return torch.device("cpu")
 
 
+def _create_backbone(name: str, **kwargs) -> nn.Module:
+    """Create a timm model, tolerating both CNN and ViT backbone families.
+
+    ViT families (including DINOv2) accept `dynamic_img_size` to interpolate
+    position embeddings for an input resolution other than their pretraining
+    default; CNN backbones don't recognise the argument at all. Trying it
+    first and falling back keeps callers agnostic to which family `name`
+    belongs to.
+    """
+    try:
+        return timm.create_model(name, dynamic_img_size=True, **kwargs)
+    except TypeError:
+        return timm.create_model(name, **kwargs)
+
+
 def build_model(config: ModelConfig, num_classes: int) -> nn.Module:
     """Create a timm backbone with a fresh classification head."""
     if num_classes < 2:
         raise ValueError(f"need at least 2 classes, got {num_classes}")
 
     try:
-        model = timm.create_model(
+        model = _create_backbone(
             config.backbone,
             pretrained=config.pretrained,
             num_classes=num_classes,
@@ -120,7 +135,7 @@ def load_checkpoint(
     except (KeyError, TypeError) as exc:
         raise ValueError(f"checkpoint {path} has malformed metadata: {exc}") from exc
 
-    model = timm.create_model(
+    model = _create_backbone(
         metadata.backbone, pretrained=False, num_classes=metadata.num_classes
     )
     model.load_state_dict(payload["state_dict"])

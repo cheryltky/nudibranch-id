@@ -102,6 +102,20 @@ def test_malformed_checkpoint_metadata_is_rejected(tmp_path, model):
         load_checkpoint(path, device=torch.device("cpu"))
 
 
+def test_vit_backbone_runs_at_a_non_native_resolution():
+    """ViT backbones (including DINOv2) need dynamic_img_size to accept an
+    input resolution other than their pretraining default; CNN backbones
+    reject the argument outright. build_model must handle both."""
+    config = ModelConfig(
+        backbone="vit_tiny_patch16_224", pretrained=False, image_size=64, dropout=0.0
+    )
+
+    model = build_model(config, num_classes=3)
+    logits = model(torch.randn(2, 3, 64, 64))
+
+    assert logits.shape == (2, 3)
+
+
 def test_select_device_honours_an_explicit_preference():
     assert select_device("cpu") == torch.device("cpu")
 
