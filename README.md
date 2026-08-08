@@ -16,10 +16,7 @@ Streamlit app.
 
 ---
 
-## What this project is actually about
-
-Fine-tuning an image classifier is not the interesting part. Three decisions
-matter more, and each one is where a portfolio project usually goes wrong.
+## What this project is about
 
 ### 1. Photos cluster within observations, so a random split leaks
 
@@ -71,20 +68,9 @@ while training in seconds rather than minutes: a frugal-AI trade that reuses
 someone else's expensive pretraining instead of paying for gradient updates
 through a network this data can't really support fine-tuning.
 
-This is a low-data-regime result, not a general claim. `config/default.yaml`
-still fine-tunes `convnext_tiny` end to end, deliberately unchanged — with up
-to 16,000 photos across 40 species, some genuinely similar to each other,
-full fine-tuning has more capacity to learn nudibranch-specific
-discriminating detail, and more data narrows exactly the sample-efficiency
-gap that makes the frozen approach win here. Which one actually performs
-better at that scale is untested.
-
 ---
 
 ## Notebooks
-
-Outputs are committed, so these read on GitHub as a finished analysis —
-tables and charts already rendered, nothing to run:
 
 | Notebook | What it covers |
 |---|---|
@@ -210,10 +196,10 @@ nudibranch-id/
 pytest --cov=nudibranch
 ```
 
-110 tests, 96% statement coverage. The tests worth reading are
-[`test_splits.py`](tests/test_splits.py), which proves the leakage guarantee
+110 tests, 96% statement coverage.
+[`test_splits.py`](tests/test_splits.py) proves the leakage guarantee
 directly rather than inferring it from accuracy, and
-[`test_calibration.py`](tests/test_calibration.py), which checks the
+[`test_calibration.py`](tests/test_calibration.py) checks the
 calibration maths against constructed distributions.
 
 The API client tests inject a fake clock, so rate limiting and exponential
