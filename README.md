@@ -1,5 +1,7 @@
 # Can a photo tell you which nudibranch you saw?
 
+![Cover](assets/cover.png)
+
 An image classifier that identifies Australian nudibranch species from diver
 photographs, with confidence scores calibrated so a person can trust them.
 
